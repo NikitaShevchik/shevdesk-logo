@@ -24,7 +24,7 @@ The interface is in Russian. Colours are a preview: check burning and tags on a 
 
 Step 2 is the box for the pad, 42 × 10 × 10 cm.
 
-- Download the dieline as AI or SVG, draw on it at 1:1 and load it back as AI, PDF, SVG or PNG. The sheet size has to stay the same.
+- Download the dieline as AI or SVG, draw on it at 1:1 and load it back as AI, PDF, SVG or PNG. The sheet size has to stay the same. This is a preview: nothing is sent anywhere.
 - Or draw right here: background, text, pictures, brush.
 - The box turns in 3D while you edit. Saves a 3D picture and a flat PNG.
 

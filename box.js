@@ -27,10 +27,10 @@ const dark = hex => parseInt(hex.slice(1, 3), 16) * 0.3 + parseInt(hex.slice(3, 
 
 const HTML = `<main id="boxMain" hidden><div id="box3d"><canvas id="cube" tabindex="0" aria-label="Коробка в 3D. Крутите мышкой, пальцем или стрелками"></canvas><p id="cubeNote" class="note" role="status">Загружаю 3D…</p></div><div id="flatBox"><div id="flatBar"><div id="sides" role="group" aria-label="Сторона коробки"></div><button data-add="undo" aria-label="Отменить" title="Отменить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5 4 9l4.5 4.5M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><button data-add="redo" aria-label="Вернуть" title="Вернуть"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:scaleX(-1)"><path d="M8.5 4.5 4 9l4.5 4.5M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button></div><canvas id="flat" tabindex="0" aria-label="Сторона коробки. Двигайте текст и картинки"></canvas></div></main>
 <aside id="boxAside" hidden><h1>Коробка под коврик</h1><p class="sub">42 × 10 × 10 см, тираж от 500 штук</p>
-<section><h2 id="sideName"></h2><div class="btns first"><button data-add="logo">Логотип</button><button data-add="text">Текст</button><button data-add="image">Картинка</button><button data-add="draw" aria-pressed="false">Кисть</button></div><div id="item"></div></section>
-<section><h2>Фон стороны</h2><div class="dots" id="fill"></div><div class="btns"><button data-add="all">Такой фон везде</button></div></section>
-<section><h2>Готовый макет</h2><p class="note" style="margin:0 0 10px">Скачайте развёртку, нарисуйте поверх в Illustrator и загрузите обратно. Коробка сразу соберётся в 3D.</p><div class="btns first"><a class="btn" data-tpl href="template/shevdesk-korobka.ai" download>Развёртка .ai</a><a class="btn" data-tpl href="template/shevdesk-korobka.svg" download>.svg</a></div><button class="act main" data-add="sheet">Загрузить свой макет</button><p class="note" id="boxMsg" role="status">AI, PDF, SVG или PNG. Файл остаётся в вашем браузере.</p><div class="btns"><button data-add="ours">Наш дизайн</button><button data-add="blank">Чистая коробка</button></div></section>
-<section><button class="act" data-add="shot">Скачать картинку 3D</button><button class="act" data-add="save">Скачать развёртку PNG</button><p class="note">Условия и сроки по коробке уточним после заявки. Файл макета пришлите ответом на наше письмо.</p></section>
+<section class="key"><h2><b>1</b>Скачайте нашу развёртку</h2><p class="note">Это готовый образец в масштабе 1:1. Рисуйте дизайн поверх него, контур и размер листа не меняйте.</p><a class="act main" data-tpl href="template/shevdesk-korobka.ai" download>Скачать развёртку .ai</a><a class="link" data-tpl href="template/shevdesk-korobka.svg" download>Нужен .svg</a></section>
+<section><h2><b>2</b>Загрузите дизайн и проверьте</h2><button class="act" data-add="sheet">Загрузить готовый макет</button><p class="note" id="boxMsg" role="status">AI, PDF, SVG или PNG. Коробка сразу соберётся в 3D.</p></section>
+<section><h2><b>3</b>Или набросайте прямо здесь</h2><p class="note" id="sideName"></p><div class="btns first"><button data-add="logo">Логотип</button><button data-add="text">Текст</button><button data-add="image">Картинка</button><button data-add="draw" aria-pressed="false">Кисть</button></div><div id="item"></div><h3>Фон стороны</h3><div class="dots" id="fill"></div><div class="btns"><button data-add="all">Такой фон везде</button></div><h3>Начать с</h3><div class="btns first"><button data-add="ours">Наш дизайн</button><button data-add="blank">Чистая коробка</button></div></section>
+<section><h2><b>4</b>Сохраните себе</h2><button class="act" data-add="shot">Картинка 3D</button><button class="act" data-add="save">Развёртка с дизайном, PNG</button><p class="note">Это примерка: к нам файлы отсюда не попадают. Сохраните макет, мы попросим его, когда будем обсуждать заказ.</p></section>
 <input type="file" id="boxFile" accept=".pdf,.ai,.svg,.png,.jpg,.jpeg,.webp" hidden></aside>`;
 
 export function createBox({ getLogo, tell, saveImage }) {
@@ -193,7 +193,7 @@ export function createBox({ getLogo, tell, saveImage }) {
 
   function sides() {
     $('#sides').innerHTML = Object.entries(PANELS).map(([k, p]) => `<button data-side="${k}" class="${k === panel ? 'on' : ''}" aria-pressed="${k === panel}">${p.name}</button>`).join('');
-    $('#sideName').textContent = `Рисуем на стороне «${PANELS[panel].name}»`;
+    $('#sideName').textContent = `Сейчас открыта сторона «${PANELS[panel].name}».`;
   }
   const dots = (current, name) => COLORS.map(v => `<button data-${name}="${v}" style="background:${v}" class="${v === current ? 'on' : ''}" aria-label="Цвет ${v}"></button>`).join('') + `<label class="any" aria-label="Другой цвет"><input type="color" data-${name}="any" value="${current || '#c94700'}"></label>`;
   const fills = () => { $('#fill').innerHTML = dots(sheet && art[panel] ? '' : fill[panel], 'fill'); };
@@ -457,6 +457,7 @@ export function createBox({ getLogo, tell, saveImage }) {
     paint();
   };
   flat.onpointerup = flat.onpointercancel = () => {
+    if (sel && innerWidth > 820) $('#item').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     if (drag?.draw) {
       const i = drag.draw, xs = i.points.map(p => p[0]), ys = i.points.map(p => p[1]);
       const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -620,9 +621,9 @@ export function createBox({ getLogo, tell, saveImage }) {
     },
     drop(file) { return loadSheet(file); },
     text() {
-      if (!used) return opened ? 'Коробка 42×10×10 см: смотрели в конструкторе, от 500 шт.' : '';
+      if (!used) return '';
       const words = items.filter(i => i.type === 'text').map(i => i.text.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      return `Коробка 42×10×10 см, от 500 шт.: ${sheet ? `макет «${sheetName}»` : 'дизайн из конструктора'}${words.length ? `, текст «${words.join('», «')}»` : ''}. Файл пришлю письмом`;
+      return `Коробка 42×10×10 см, от 500 шт.: ${sheet ? `макет «${sheetName}»` : 'дизайн из конструктора'}${words.length ? `, текст «${words.join('», «')}»` : ''}. Файл есть, пришлю`;
     },
   };
 }
