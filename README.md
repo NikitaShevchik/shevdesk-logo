@@ -1,0 +1,38 @@
+# Shev Desk Logo
+
+Upload a logo and see it on a felt desk pad: burned into the felt, embossed on a leather tag or printed on a fabric tag. Everything is measured in centimetres. No build step, no server.
+
+**Live: https://nikitashevchik.github.io/shevdesk-logo/**
+
+Made by [Shev Desk](https://www.shevdesk.com/business), desk pads from Minsk.
+
+## What it does
+
+- Reads PDF, SVG, PDF-compatible AI, PNG, JPG and WebP. The file stays in the browser.
+- Removes a plain background and trims the margins. Multi-page PDFs get a page picker.
+- Keeps only a part of the logo if you draw a box around it.
+- Drag the logo anywhere, or type the distance to each edge. Arrow keys move it by 1 mm, with Shift by 1 cm.
+- A tag near an edge wraps around it. Away from the edge it becomes a sewn patch.
+- Dark or light pad, 20–200 × 20–100 cm.
+- Saves a PNG sheet with sizes and close-ups for the factory.
+
+The interface is in Russian. Colours are a preview: check burning and tags on a real sample.
+
+## Link parameters
+
+| Param | Values |
+|---|---|
+| `color` | `dark`, `light` |
+| `logo` | address of a logo file that allows CORS |
+
+## Run locally
+
+```
+python3 -m http.server 8766
+```
+
+Then open http://localhost:8766/.
+
+## Licenses
+
+Code: MIT, see LICENSE. Felt photos in `assets/` belong to Shev Desk and are not covered by it. `vendor/` is [PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0) with its fonts and decoders, licenses are next to the files.
