@@ -160,3 +160,57 @@ export function sampleLogo() {
   x.fillText('ВАШ ЛОГОТИП', 800, 210, 1560);
   return extract(c);
 }
+
+export async function readSheet(blob, w, h) {
+  if (blob.size > 60e6) throw new LogoError('Файл больше 60 МБ. Сохраните его без лишних картинок.');
+  const data = new Uint8Array(await blob.arrayBuffer());
+  const text = new TextDecoder().decode(data.slice(0, 20000));
+  const sheet = canvas(w * 1.5, h * 1.5), ctx = context(sheet);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, sheet.width, sheet.height);
+  const check = (width, height, exact) => {
+    const same = Math.abs(width / height / (w / h) - 1) < 0.01 && (!exact || Math.abs(width / w - 1) < 0.02);
+    const mm = v => Math.round(v * 25.4 / 72);
+    if (!same) throw new LogoError(exact ? `Другой размер листа: ${mm(width)} × ${mm(height)} мм. Нужен ${mm(w)} × ${mm(h)} мм, как в нашем макете.` : 'Другие пропорции листа. Рисуйте поверх нашего макета, не меняя его размер.');
+  };
+  if (text.slice(0, 1024).includes('%PDF-')) {
+    let pdf;
+    try {
+      pdf = await openPdf(data);
+    } catch {
+      throw new LogoError('Не получилось открыть файл. В Illustrator сохраните его с галочкой «Создать PDF-совместимый файл».');
+    }
+    try {
+      const page = await pdf.getPage(1), size = page.getViewport({ scale: 1 });
+      check(size.width, size.height, true);
+      await page.render({ canvas: sheet, canvasContext: ctx, viewport: page.getViewport({ scale: sheet.width / size.width }), background: '#fff' }).promise;
+    } finally {
+      pdf.loadingTask.destroy();
+    }
+    return sheet;
+  }
+  if (text.startsWith('%!PS')) throw new LogoError('EPS браузер не читает. Сохраните макет в AI, PDF или SVG.');
+  const image = new Image();
+  let source = blob;
+  if (/<svg[\s>]/i.test(text)) {
+    const root = new DOMParser().parseFromString(new TextDecoder().decode(data), 'image/svg+xml').documentElement;
+    if (root.nodeName !== 'svg') throw new LogoError('Файл SVG повреждён.');
+    const view = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    check(view[2] || parseFloat(root.getAttribute('width')), view[3] || parseFloat(root.getAttribute('height')));
+    root.setAttribute('width', sheet.width);
+    root.setAttribute('height', sheet.height);
+    source = new Blob([new XMLSerializer().serializeToString(root)], { type: 'image/svg+xml' });
+  }
+  const url = URL.createObjectURL(source);
+  try {
+    image.src = url;
+    await image.decode();
+  } catch {
+    throw new LogoError('Не получилось прочитать файл. Подойдёт AI, PDF, SVG или PNG.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  check(image.naturalWidth, image.naturalHeight);
+  ctx.drawImage(image, 0, 0, sheet.width, sheet.height);
+  return sheet;
+}
