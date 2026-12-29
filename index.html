@@ -2,9 +2,9 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%}
 body{font:15px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1b1a18;background:#e8e5df;display:grid;grid-template-columns:minmax(0,1fr) 348px;height:100vh}
-a{color:inherit}[hidden]{display:none!important}#prev{position:static;height:120px;border-radius:10px;border:1px solid #dedad2;touch-action:none;cursor:crosshair}select{display:block;width:100%;height:40px;margin-top:3px;border:1px solid #cfcac1;border-radius:8px;background:#fff;font-size:16px;padding:0 8px}#pageRow{margin-top:10px}.err{color:#b3261e!important}body.over::after{content:"Отпустите файл";position:fixed;inset:12px;border:3px dashed #e8590c;border-radius:16px;background:#fffd;display:grid;place-items:center;font-size:26px;font-weight:700;z-index:9}main{display:grid;grid-template-rows:minmax(0,1.9fr) minmax(0,1fr);min-width:0;min-height:0}
+a{color:inherit}[hidden]{display:none!important}#prev{position:static;height:120px;border-radius:10px;border:1px solid #dedad2;touch-action:none;cursor:crosshair}select{display:block;width:100%;height:40px;margin-top:3px;border:1px solid #cfcac1;border-radius:8px;background:#fff;font-size:16px;padding:0 8px}#pageRow{margin-top:10px}.err{color:#b3261e!important}body.over::after{content:"Отпустите файл";position:fixed;inset:12px;border:3px dashed #e8590c;border-radius:16px;background:#fffd;display:grid;place-items:center;font-size:26px;font-weight:700;z-index:9}.embed h1,.embed .sub{display:none}#order{position:sticky;bottom:12px;margin-top:18px;box-shadow:0 0 0 12px #fff;display:block;text-align:center;text-decoration:none;background:#c94700;border-color:#c94700;color:#fff}#shot{position:fixed;inset:0;background:#1b1a18f2;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;color:#fff;text-align:center}#shot img{max-width:100%;max-height:74vh;border-radius:10px}#shot .act{width:auto;padding:12px 28px}main{display:grid;grid-template-rows:minmax(0,1.9fr) minmax(0,1fr);min-width:0;min-height:0}
 #stage{position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#pad{touch-action:none;outline-offset:-4px}#zoomBox{position:relative;margin:0 40px 32px;border-radius:14px;overflow:hidden;min-height:0;background:#d9d5cd}
+#pad{touch-action:pan-y;outline-offset:-4px}#zoomBox{position:relative;margin:0 40px 32px;border-radius:14px;overflow:hidden;min-height:0;background:#d9d5cd}
 #zoomBox span{position:absolute;left:14px;top:10px;color:#fff;font-size:13px;background:#0009;padding:3px 9px;border-radius:7px}
 aside{background:#fff;padding:24px 22px;overflow:auto}
 h1{font-size:21px;margin:0 0 2px;letter-spacing:-.01em}.sub{color:#6d6860;margin:0 0 18px}
@@ -28,7 +28,7 @@ button:focus-visible{outline:2px solid #e8590c;outline-offset:2px}
 <section><h2>Коврик</h2><div class="btns" id="colors"></div><div class="grid" style="margin-top:12px"><label>Длина<span class="num"><input inputmode="decimal" id="pw">см</span></label><label>Ширина<span class="num"><input inputmode="decimal" id="ph">см</span></label></div></section>
 <section id="elsBox"><h2>Нанесение</h2>
 <div id="els"></div></section><section id="opts"></section>
-<section><button class="act main" id="save">Скачать макет PNG</button><button class="act" id="copy">Скопировать размеры</button><p class="note">Это макет для выбора места и размера. Точный оттенок выжигания и бирок подтвердим на образце.</p></section></aside>
+<section><button class="act main" id="save">Скачать макет PNG</button><button class="act" id="copy">Скопировать размеры</button><p class="note">Это макет для выбора места и размера. Точный оттенок выжигания и бирок подтвердим на образце.</p></section><a class="act" id="order" href="https://www.shevdesk.com/business?utm_source=github&utm_medium=konstruktor#b2b-form" target="_blank" rel="noopener">Отправить на расчёт</a></aside>
 <script type="module">
 import{readLogo,pdfPage,cut,sampleLogo,LogoError}from"./logo.js";
 const R=1.1,OUT=.12,PADS={dark:['Тёмный','assets/dark.webp','#2c2c2d'],light:['Светлый','assets/light.webp','#c9c8c5']};let PW=80,PH=40,padColor='dark',logo=sampleLogo(),full=logo,pdf=null,sample=true;
@@ -122,13 +122,15 @@ function sync(){const e=S[sel];if(!e.on)return;const g=gaps(sel);document.queryS
  $('#szv').textContent=sel==='burn'?`${ru(e.w)} × ${ru(e.w*logo.h/logo.w)} см`:`${ru(e.len)} × ${ru(e.dep)} см`;
  $('#hint').textContent=sel==='burn'?'':e.side?'Чтобы пришить бирку на сам коврик, перетащите её от края.':'Поднесите бирку к краю, и она обернёт его.'}
 const all=()=>{els();opts();paint()};
-$('#els').addEventListener('click',ev=>{const k=ev.target.dataset.k;if(k){sel=k;S[k].on=true;limit(k);all()}});
-$('#els').addEventListener('change',ev=>{const k=ev.target.dataset.c;if(k){S[k].on=ev.target.checked;if(S[k].on)sel=k;else if(k===sel)sel=Object.keys(S).find(n=>S[n].on)||k;limit(sel);all()}});
+$('#els').addEventListener('click',ev=>{const k=ev.target.dataset.k;if(k){sel=k;S[k].on=true;tell(k);limit(k);all()}});
+$('#els').addEventListener('change',ev=>{const k=ev.target.dataset.c;if(k){S[k].on=ev.target.checked;if(S[k].on){sel=k;tell(k)}else if(k===sel)sel=Object.keys(S).find(n=>S[n].on)||k;limit(sel);all()}});
 $('#opts').addEventListener('input',ev=>{const t=ev.target,e=S[sel];if(t.id==='sz'){const g=gaps(sel),v=+t.value;const keep=Object.entries(g).sort((a,b)=>a[1]-b[1]),hz=keep.find(x=>x[0]==='left'||x[0]==='right'),vt=keep.find(x=>x[0]==='top'||x[0]==='bottom');if(sel==='burn')e.w=v;else e.len=v;for(const q of[hz,vt])if(q)setGap(sel,...q);limit(sel);sync();paint()}
  if(t.dataset.g){const v=parseFloat(t.value.replace(',','.'));if(isFinite(v)){setGap(sel,t.dataset.g,v);sync();paint()}}});
 $('#opts').addEventListener('focusout',()=>setTimeout(sync));
 $('#opts').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.dataset.g)ev.target.blur()});
 $('#opts').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const e=S[sel];if('ink'in t.dataset)e.ink=!e.ink;if(t.dataset.col)e.color=t.dataset.col;if('rot'in t.dataset)e.rot=e.side?(e.rot+180)%360:(e.rot+90)%360;limit(sel);opts();paint()});
+const EMBED=new URLSearchParams(location.search).has('embed')&&parent!==window;if(EMBED)document.body.classList.add('embed');
+const tell=(step,data)=>{if(EMBED)parent.postMessage({shevdeskLogo:step,...data},'*')};
 const pc=$('#pad');let drag=null;
 const at=ev=>{const r=pc.getBoundingClientRect();return[(ev.clientX-r.left-V.ox)/V.s,(ev.clientY-r.top-V.oy)/V.s]};
 const hit=(x,y)=>[sel,...Object.keys(S).reverse()].find(k=>{if(!S[k].on)return;const b=box(k),p=12/V.s;return x>b.x-p&&x<b.x+b.w+p&&y>b.y-p&&y<b.y+b.h+p});
@@ -137,15 +139,20 @@ function move(k,x,y){const e=S[k];if(k!=='burn'){const d={right:PW-x,left:x,top:
  limit(k);const g=gaps(k);for(const n of['left','top'])if(n in g&&Math.abs((n==='left'?e.x-PW/2:e.y-PH/2))>.01)setGap(k,n,r1(g[n]))}
 pc.addEventListener('pointerdown',ev=>{const[x,y]=at(ev),k=hit(x,y);if(!k)return;if(k!==sel){sel=k;all()}pc.setPointerCapture(ev.pointerId);drag=[S[k].x-x,S[k].y-y];pc.style.cursor='grabbing'});
 pc.addEventListener('pointermove',ev=>{const[x,y]=at(ev);if(!drag){pc.style.cursor=hit(x,y)?'grab':'default';return}move(sel,x+drag[0],y+drag[1]);sync();paint()});
-for(const n of['pointerup','pointercancel'])pc.addEventListener(n,()=>{drag=null;pc.style.cursor='grab'});
+pc.addEventListener('touchstart',ev=>{const t=ev.touches[0];if(ev.touches.length===1&&hit(...at(t)))ev.preventDefault()},{passive:false});
+for(const n of['pointerup','pointercancel'])pc.addEventListener(n,()=>{if(drag)tell('move');drag=null;pc.style.cursor='grab'});
 pc.addEventListener('keydown',ev=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!d||!S[sel].on)return;ev.preventDefault();const q=ev.shiftKey?1:.1;S[sel].x+=d[0]*q;S[sel].y+=d[1]*q;limit(sel);sync();paint()});
 function spec(){return Object.keys(S).filter(k=>S[k].on).map(k=>{const e=S[k],g=gaps(k),b=box(k),pal=k==='leather'?LEA:FAB;return[NAMES[k],(k==='burn'?`логотип ${ru(b.w)} × ${ru(b.h)} см`:`${pal[e.color].at(-1).toLowerCase()}, ${ru(e.len)} × ${ru(e.dep)} см, ${e.side?EDGE[e.side]:'пришита на коврик'}`),Object.keys(g).map(n=>`${GN[n].toLowerCase()} ${ru(g[n])}`).join(', ')+' см']})}
 const padName=()=>`${ru(PW).replace(',0','')}×${ru(PH).replace(',0','')} см, ${PADS[padColor][0].toLowerCase()} фетр`,text=()=>`Коврик ${padName()}\n`+spec().map(s=>`${s[0]}: ${s[1]}. Отступы: ${s[2]}`).join('\n');
 function sheet(){const on=Object.keys(S).filter(k=>S[k].on),c0=cv(2400,1980),c=c0.getContext('2d');c.fillStyle='#e8e5df';c.fillRect(0,0,2400,1980);c.fillStyle='#1b1a18';c.font='700 52px -apple-system,Arial,sans-serif';c.fillText('Коврик с логотипом',150,110);c.font='32px -apple-system,Arial,sans-serif';c.fillStyle='#6d6860';c.fillText(padName()+'. Макет Shev Desk, отступы в сантиметрах',150,162);
  const vs=Math.min(1760/PW,880/PH),v={s:vs,ox:(2400-PW*vs)/2,oy:330+(880-PH*vs)/2,W:2400};c.save();c.translate(v.ox,v.oy);c.scale(v.s,v.s);drawPad(c,v.s);c.restore();const used={};on.forEach(k=>{const e=S[k].side,n=used[e]||0;used[e]=n+1;dims(c,v,k,30,!e?0:vert(e)?5+n*3.2:3.6+n*2)});
  const n=on.length,gap=40,w=(2100-gap*2)/3,sp=spec();on.forEach((k,i)=>{const x=150+i*(w+gap),y=1420;c.save();rr(c,x,y,w,330,20);c.clip();closeUp(c,k,x,y,w,330,1);c.restore();c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#1b1a18';c.font='600 32px -apple-system,Arial,sans-serif';c.fillText(sp[i][0],x,1802);c.font='26px -apple-system,Arial,sans-serif';c.fillStyle='#4d4943';c.fillText(sp[i][1],x,1846,w);c.fillText('Отступы: '+sp[i][2],x,1886,w)});return c0}
-$('#save').onclick=()=>sheet().toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Коврик с логотипом - макет.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
-$('#copy').onclick=async ev=>{const t=text();try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}ev.target.textContent='Скопировано';setTimeout(()=>ev.target.textContent='Скопировать размеры',1500)};
+const touch=matchMedia('(pointer:coarse)').matches;
+$('#save').onclick=()=>{tell('save');const c=sheet(),name='Коврик с логотипом - макет.png';c.toBlob(async b=>{if(touch){const f=new File([b],name,{type:'image/png'});if(navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+ const d=document.createElement('div');d.id='shot';d.innerHTML='<p style="margin:0">Зажмите картинку, чтобы сохранить</p><img alt="Макет коврика"><button class="act">Закрыть</button>';d.querySelector('img').src=c.toDataURL('image/jpeg',.92);d.querySelector('button').onclick=()=>d.remove();document.body.append(d);return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})};
+$('#order').onclick=ev=>{if(EMBED){ev.preventDefault();tell('order',{text:text()})}};
+$('#copy').onclick=async ev=>{tell('copy');const t=text();try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}ev.target.textContent='Скопировано';setTimeout(()=>ev.target.textContent='Скопировать размеры',1500)};
 for(const k in PADS){felts[k]=new Image;felts[k].onload=paint;felts[k].src=PADS[k][1]}
 function colors(){$('#colors').innerHTML=Object.keys(PADS).map(k=>`<button data-pad="${k}" aria-pressed="${k===padColor}" class="${k===padColor?'on':''}">${PADS[k][0]}</button>`).join('')}
 $('#colors').onclick=ev=>{const k=ev.target.dataset.pad;if(k){padColor=k;colors();paint()}};
@@ -157,7 +164,7 @@ const rect=p=>[Math.min(p[0],p[2]),Math.min(p[1],p[3]),Math.abs(p[2]-p[0]),Math.
 function say(t,bad){$('#msg').textContent=t;$('#msg').classList.toggle('err',!!bad)}
 function use(l,resize){logo=l;cache.clear();if(resize){const a=l.w/l.h;S.burn.w=Math.round(clamp(Math.sqrt(26*a),3,16)*2)/2;S.burn.rot=0}const g=gaps('burn');limit('burn');if(resize||g.right<0||g.bottom<0){setGap('burn','right',3);setGap('burn','bottom',3)}$('#whole').hidden=logo===full;all();preview()}
 let turn=0;
-async function load(file){const my=++turn;say('Читаю файл…');try{const d=await readLogo(file);if(my!==turn){d.pdf?.loadingTask.destroy();return}pdf?.loadingTask.destroy();pdf=d.pdf||null;sample=false;full=d.logo;$('#pageRow').hidden=d.pages<2;$('#page').innerHTML=Array.from({length:d.pages},(_,i)=>`<option>${i+1}</option>`).join('');$('#page').value=d.logo.page||1;$('#pick').textContent='Заменить логотип';use(full,true);done()}catch(e){if(my===turn)say(e instanceof LogoError?e.message:'Не получилось открыть файл. Попробуйте PDF, SVG или PNG.',true);if(!(e instanceof LogoError))console.error(e)}}
+async function load(file){const my=++turn;say('Читаю файл…');try{const d=await readLogo(file);if(my!==turn){d.pdf?.loadingTask.destroy();return}pdf?.loadingTask.destroy();pdf=d.pdf||null;sample=false;full=d.logo;$('#pageRow').hidden=d.pages<2;$('#page').innerHTML=Array.from({length:d.pages},(_,i)=>`<option>${i+1}</option>`).join('');$('#page').value=d.logo.page||1;$('#pick').textContent='Заменить логотип';use(full,true);done();tell('upload')}catch(e){if(my===turn){say(e instanceof LogoError?e.message:'Не получилось открыть файл. Попробуйте PDF, SVG или PNG.',true);tell('error')}if(!(e instanceof LogoError))console.error(e)}}
 function done(){say(full.solid?'Похоже, у файла сплошной фон. Попробуйте PDF, SVG или PNG с прозрачным фоном.':'Нужна только часть? Обведите её на картинке выше.',full.solid)}
 $('#pick').onclick=()=>$('#file').click();$('#file').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(f)load(f)};
 $('#page').onchange=async ev=>{const my=++turn;say('Открываю страницу…');try{const l=await pdfPage(pdf,+ev.target.value);if(my!==turn)return;full=l;use(full,true);done()}catch(e){if(my===turn)say(e instanceof LogoError?e.message:'Не получилось открыть страницу.',true)}};

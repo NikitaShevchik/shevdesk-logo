@@ -4,6 +4,8 @@ Upload a logo and see it on a felt desk pad: burned into the felt, embossed on a
 
 **Live: https://nikitashevchik.github.io/shevdesk-logo/**
 
+![The configurator](docs/tool.jpg)
+
 Made by [Shev Desk](https://www.shevdesk.com/business), desk pads from Minsk.
 
 ## What it does
@@ -24,6 +26,15 @@ The interface is in Russian. Colours are a preview: check burning and tags on a 
 |---|---|
 | `color` | `dark`, `light` |
 | `logo` | address of a logo file that allows CORS |
+| `embed` | `1` for an iframe: hides the title and reports steps to the parent page |
+
+## Embed
+
+```html
+<iframe src="https://nikitashevchik.github.io/shevdesk-logo/?embed=1" allow="clipboard-write; web-share"></iframe>
+```
+
+The parent page gets `postMessage({ shevdeskLogo: step })`. Steps: `upload`, `error`, `move`, `burn`, `leather`, `fabric`, `save`, `copy`, `order`. `order` also carries `text` with the sizes.
 
 ## Run locally
 
