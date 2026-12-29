@@ -231,13 +231,14 @@ export function createBox({ getLogo, tell, saveImage }) {
     items = [];
     sel = null;
   }
-  async function showOurs() {
+  async function showOurs(first) {
     if (!ours) {
       const image = new Image();
       image.src = new URL('assets/box.webp', import.meta.url).href;
       await image.decode();
       ours = image;
     }
+    if (first && (used || turnId)) return;
     items = [];
     sel = null;
     sheet = ours;
@@ -348,7 +349,7 @@ export function createBox({ getLogo, tell, saveImage }) {
     draw() { brush = brush ? null : []; sel = null; toggleBrush(); controls(); paint(); },
     undo() { const last = past.pop(); if (last) { ({ sheet, sheetName, art, fill, items } = last); sel = null; all(); } },
     all() { remember(); const color = fill[panel]; setAll(fill, color); setAll(art, false); all(); },
-    async ours() { await showOurs(); used = true; all(); },
+    async ours() { remember(); await showOurs(); all(); },
     blank() { remember(); blank('#ffffff'); all(); },
     async shot() { tell('box_save'); if (scene3d) saveImage(await scene3d.picture(), 'Коробка в 3D.png'); },
     save() { tell('box_save'); saveImage(layout(), 'Развёртка коробки.png'); },
@@ -571,7 +572,7 @@ export function createBox({ getLogo, tell, saveImage }) {
       const face = new FontFace('Comfortaa', `url(${new URL('vendor/Comfortaa.ttf', import.meta.url).href})`, { weight: '300 700' });
       document.fonts.add(face);
       face.load().then(paint, () => {});
-      if (getLogo().sample) await showOurs().catch(() => blank(BLACK));
+      if (getLogo().sample) showOurs(true).then(all, () => {});
       else branded();
       all();
       try {
