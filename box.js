@@ -25,10 +25,9 @@ const make = (w, h) => Object.assign(document.createElement('canvas'), { width: 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dark = hex => parseInt(hex.slice(1, 3), 16) * 0.3 + parseInt(hex.slice(3, 5), 16) * 0.59 + parseInt(hex.slice(5, 7), 16) * 0.11 < 130;
 
-const HTML = `<main id="boxMain" hidden><div id="box3d"><canvas id="cube" tabindex="0" aria-label="Коробка в 3D. Крутите мышкой, пальцем или стрелками"></canvas><p id="cubeNote" class="note" role="status">Загружаю 3D…</p></div><div id="flatBox"><canvas id="flat" tabindex="0" aria-label="Сторона коробки. Двигайте текст и картинки"></canvas></div></main>
+const HTML = `<main id="boxMain" hidden><div id="box3d"><canvas id="cube" tabindex="0" aria-label="Коробка в 3D. Крутите мышкой, пальцем или стрелками"></canvas><p id="cubeNote" class="note" role="status">Загружаю 3D…</p></div><div id="flatBox"><div id="flatBar"><div id="sides" role="group" aria-label="Сторона коробки"></div><button data-add="undo" aria-label="Отменить" title="Отменить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5 4 9l4.5 4.5M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><button data-add="redo" aria-label="Вернуть" title="Вернуть"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:scaleX(-1)"><path d="M8.5 4.5 4 9l4.5 4.5M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button></div><canvas id="flat" tabindex="0" aria-label="Сторона коробки. Двигайте текст и картинки"></canvas></div></main>
 <aside id="boxAside" hidden><h1>Коробка под коврик</h1><p class="sub">42 × 10 × 10 см, тираж от 500 штук</p>
-<div class="btns first" id="sides"></div>
-<section><h2>Рисуем здесь</h2><div class="btns first"><button data-add="logo">Логотип</button><button data-add="text">Текст</button><button data-add="image">Картинка</button><button data-add="draw" aria-pressed="false">Кисть</button><button data-add="undo">Отменить</button></div><div id="item"></div></section>
+<section><h2 id="sideName"></h2><div class="btns first"><button data-add="logo">Логотип</button><button data-add="text">Текст</button><button data-add="image">Картинка</button><button data-add="draw" aria-pressed="false">Кисть</button></div><div id="item"></div></section>
 <section><h2>Фон стороны</h2><div class="dots" id="fill"></div><div class="btns"><button data-add="all">Такой фон везде</button></div></section>
 <section><h2>Готовый макет</h2><p class="note" style="margin:0 0 10px">Скачайте развёртку, нарисуйте поверх в Illustrator и загрузите обратно. Коробка сразу соберётся в 3D.</p><div class="btns first"><a class="btn" data-tpl href="template/shevdesk-korobka.ai" download>Развёртка .ai</a><a class="btn" data-tpl href="template/shevdesk-korobka.svg" download>.svg</a></div><button class="act main" data-add="sheet">Загрузить свой макет</button><p class="note" id="boxMsg" role="status">AI, PDF, SVG или PNG. Файл остаётся в вашем браузере.</p><div class="btns"><button data-add="ours">Наш дизайн</button><button data-add="blank">Чистая коробка</button></div></section>
 <section><button class="act" data-add="shot">Скачать картинку 3D</button><button class="act" data-add="save">Скачать развёртку PNG</button><p class="note">Условия и сроки по коробке уточним после заявки. Файл макета пришлите ответом на наше письмо.</p></section>
@@ -40,12 +39,27 @@ export function createBox({ getLogo, tell, saveImage }) {
   const flat = $('#flat'), cube = $('#cube');
   let sheet = null, sheetName = '', art = {}, fill = {}, items = [], panel = 'front', sel = null, brush = null, pen = { color: '#c94700', w: 8 };
   let ours = null, fileFor = '', view, scene3d, used = false, opened = false, edited = false;
-  const past = [];
+  const past = [], future = [];
+  const state = () => ({ sheet, sheetName, art: { ...art }, fill: { ...fill }, items: items.map(i => ({ ...i })), panel });
+  const history = () => { $('[data-add=undo]').disabled = !past.length; $('[data-add=redo]').disabled = !future.length; };
+  function travel(from, to) {
+    const next = from.pop();
+    if (!next) return;
+    to.push({ ...state(), panel: next.panel });
+    ({ sheet, sheetName, art, fill, items } = next);
+    const moved = next.panel !== panel;
+    panel = next.panel;
+    sel = null;
+    all();
+    if (moved) scene3d?.look(PANELS[panel].turn);
+  }
 
   const setAll = (target, value) => Object.keys(PANELS).forEach(k => { target[k] = value; });
   const remember = () => {
-    past.push({ sheet, sheetName, art: { ...art }, fill: { ...fill }, items: items.map(i => ({ ...i })) });
+    past.push(state());
+    future.length = 0;
     if (past.length > 60) past.shift();
+    history();
     used = true;
     if (!edited) { edited = true; tell('box_edit'); }
   };
@@ -179,6 +193,7 @@ export function createBox({ getLogo, tell, saveImage }) {
 
   function sides() {
     $('#sides').innerHTML = Object.entries(PANELS).map(([k, p]) => `<button data-side="${k}" class="${k === panel ? 'on' : ''}" aria-pressed="${k === panel}">${p.name}</button>`).join('');
+    $('#sideName').textContent = `Рисуем на стороне «${PANELS[panel].name}»`;
   }
   const dots = (current, name) => COLORS.map(v => `<button data-${name}="${v}" style="background:${v}" class="${v === current ? 'on' : ''}" aria-label="Цвет ${v}"></button>`).join('') + `<label class="any" aria-label="Другой цвет"><input type="color" data-${name}="any" value="${current || '#c94700'}"></label>`;
   const fills = () => { $('#fill').innerHTML = dots(sheet && art[panel] ? '' : fill[panel], 'fill'); };
@@ -188,13 +203,13 @@ export function createBox({ getLogo, tell, saveImage }) {
       box.innerHTML = `<p class="note">Рисуйте прямо на стороне коробки.</p><div class="dots">${dots(pen.color, 'pen')}</div><label style="margin-top:10px">Толщина<input type="range" id="penW" min="2" max="60" value="${pen.w}"></label>`;
       return;
     }
-    if (!sel) { box.innerHTML = '<p class="note">Добавьте логотип или текст, потом двигайте на картинке. За оранжевую точку меняется размер.</p>'; return; }
+    if (!sel) { box.innerHTML = '<p class="note">Добавленное двигайте на картинке стороны. За оранжевую точку меняется размер.</p>'; return; }
     box.innerHTML = `${sel.type === 'text' ? `<textarea id="txt" rows="2" aria-label="Текст">${sel.text.replace(/[&<]/g, v => (v === '&' ? '&amp;' : '&lt;'))}</textarea><select id="font" aria-label="Шрифт">${Object.keys(FONTS).map(f => `<option${f === sel.font ? ' selected' : ''}>${f}</option>`).join('')}</select>` : ''}
       <div class="dots">${sel.type === 'image' ? `<button data-ink="" class="ink ${sel.color ? '' : 'on'}">Как в файле</button>` : ''}${dots(sel.color, 'ink')}</div>
       <label style="margin-top:10px">Поворот<input type="range" id="turn" min="-180" max="180" step="5" value="${sel.rot}"></label>
       <div class="btns"><button data-do="center">По центру</button><button data-do="copy">Копия на торец</button><button data-do="delete">Удалить</button></div>`;
   }
-  const all = () => { sides(); fills(); controls(); paint(); };
+  const all = () => { sides(); fills(); controls(); history(); paint(); };
 
   function select(k, turn = true) {
     panel = k;
@@ -347,14 +362,15 @@ export function createBox({ getLogo, tell, saveImage }) {
     image() { fileFor = 'image'; $('#boxFile').click(); },
     sheet() { fileFor = 'sheet'; $('#boxFile').click(); },
     draw() { brush = brush ? null : []; sel = null; toggleBrush(); controls(); paint(); },
-    undo() { const last = past.pop(); if (last) { ({ sheet, sheetName, art, fill, items } = last); sel = null; all(); } },
+    undo() { travel(past, future); },
+    redo() { travel(future, past); },
     all() { remember(); const color = fill[panel]; setAll(fill, color); setAll(art, false); all(); },
     async ours() { remember(); await showOurs(); all(); },
     blank() { remember(); blank('#ffffff'); all(); },
     async shot() { tell('box_save'); if (scene3d) saveImage(await scene3d.picture(), 'Коробка в 3D.png'); },
     save() { tell('box_save'); saveImage(layout(), 'Развёртка коробки.png'); },
   };
-  $('#boxAside').addEventListener('click', ev => {
+  const press = ev => {
     const t = ev.target.closest('button,a');
     if (!t) return;
     const d = t.dataset;
@@ -376,7 +392,9 @@ export function createBox({ getLogo, tell, saveImage }) {
       }
       paint();
     }
-  });
+  };
+  $('#boxAside').addEventListener('click', press);
+  $('#flatBar').addEventListener('click', press);
   let typing = null;
   $('#boxAside').addEventListener('input', ev => {
     const t = ev.target, d = t.dataset;
@@ -452,12 +470,18 @@ export function createBox({ getLogo, tell, saveImage }) {
     paint();
   };
   flat.onkeydown = ev => {
-    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z') { actions.undo(); ev.preventDefault(); return; }
+    if (ev.metaKey || ev.ctrlKey) return;
     if (!sel) return;
     const step = { ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, -3], ArrowDown: [0, 3] }[ev.key];
     if (step) { remember(); sel.x += step[0]; sel.y += step[1]; paint(); ev.preventDefault(); }
     if (ev.key === 'Delete' || ev.key === 'Backspace') { remember(); items.splice(items.indexOf(sel), 1); sel = null; controls(); paint(); ev.preventDefault(); }
   };
+
+  addEventListener('keydown', ev => {
+    if (!flat.clientWidth || !(ev.metaKey || ev.ctrlKey) || /TEXTAREA|SELECT/.test(ev.target.tagName) || ev.code !== 'KeyZ') return;
+    actions[ev.shiftKey ? 'redo' : 'undo']();
+    ev.preventDefault();
+  });
 
   async function start3d() {
     const [T, { RoundedBoxGeometry }] = await Promise.all([import('./vendor/three.module.min.js'), import('./vendor/RoundedBoxGeometry.js')]);
@@ -484,7 +508,7 @@ export function createBox({ getLogo, tell, saveImage }) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       const half = Math.tan(13 * Math.PI / 180);
-      camera.position.z = Math.max(23.5 / (half * camera.aspect), 13 / half) + 8;
+      camera.position.z = Math.max(23.5 / (half * camera.aspect), 15 / half) + 8;
       camera.updateProjectionMatrix();
       dirty = true;
     }
@@ -507,7 +531,9 @@ export function createBox({ getLogo, tell, saveImage }) {
       } else if (idle && !grab) { yaw += dt * 0.35; dirty = true; }
       if (dirty) draw();
     }
-    cube.onpointerdown = ev => { grab = [ev.clientX, ev.clientY]; idle = false; goal = null; cube.setPointerCapture(ev.pointerId); };
+    const ray = new T.Raycaster();
+    let tap = null;
+    cube.onpointerdown = ev => { grab = [ev.clientX, ev.clientY]; tap = grab; idle = false; goal = null; cube.setPointerCapture(ev.pointerId); };
     cube.onpointermove = ev => {
       if (!grab) return;
       yaw += (ev.clientX - grab[0]) * 0.009;
@@ -515,7 +541,15 @@ export function createBox({ getLogo, tell, saveImage }) {
       grab = [ev.clientX, ev.clientY];
       dirty = true;
     };
-    cube.onpointerup = cube.onpointercancel = () => { grab = null; };
+    cube.onpointercancel = () => { grab = null; };
+    cube.onpointerup = ev => {
+      grab = null;
+      if (!tap || Math.hypot(ev.clientX - tap[0], ev.clientY - tap[1]) > 6) return;
+      const box = cube.getBoundingClientRect();
+      ray.setFromCamera(new T.Vector2((ev.clientX - box.left) / box.width * 2 - 1, 1 - (ev.clientY - box.top) / box.height * 2), camera);
+      const hit = ray.intersectObject(mesh)[0], side = hit && faces[hit.face.materialIndex].k;
+      if (PANELS[side] && side !== panel) select(side);
+    };
     cube.onkeydown = ev => {
       const step = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[ev.key];
       if (step) { idle = false; goal = null; yaw += step[0]; pitch = clamp(pitch + step[1], -1.45, 1.45); dirty = true; ev.preventDefault(); }
@@ -578,7 +612,7 @@ export function createBox({ getLogo, tell, saveImage }) {
       try {
         await start3d();
         scene3d.textures();
-        $('#cubeNote').textContent = 'Крутите коробку';
+        $('#cubeNote').textContent = 'Крутите коробку, нажмите на сторону';
       } catch (error) {
         console.error(error);
         $('#cubeNote').textContent = '3D в этом браузере не запустилось. Развёртку можно рисовать и скачать.';
